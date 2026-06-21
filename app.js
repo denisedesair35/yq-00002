@@ -208,26 +208,23 @@ function getBookingStatus(booking) {
 function renderToday() {
     const container = document.getElementById('todayList');
     const bookings = loadBookings();
-    const todayStr = formatDate(new Date());
+    const now = new Date().getTime();
 
-    const todayBookings = bookings.filter(b => {
-        const startDate = formatDate(b.startTime);
-        const endDate = formatDate(b.endTime);
-        return startDate === todayStr || endDate === todayStr ||
-            (new Date(b.startTime).getTime() <= new Date(todayStr + 'T23:59:59').getTime() &&
-                new Date(b.endTime).getTime() >= new Date(todayStr + 'T00:00:00').getTime());
+    const activeBookings = bookings.filter(b => {
+        if (b.status === 'cancelled') return false;
+        const start = new Date(b.startTime).getTime();
+        const end = new Date(b.endTime).getTime();
+        return start <= now && now <= end;
     });
 
-    const sortedBookings = [...todayBookings].sort((a, b) => {
-        if (a.status === 'cancelled' && b.status !== 'cancelled') return 1;
-        if (a.status !== 'cancelled' && b.status === 'cancelled') return -1;
-        return new Date(a.startTime) - new Date(b.startTime);
-    });
+    const sortedBookings = [...activeBookings].sort((a, b) =>
+        new Date(a.startTime) - new Date(b.startTime)
+    );
 
     if (sortedBookings.length === 0) {
         container.innerHTML = `
             <div class="empty-state">
-                <p>今日暂无工位预约</p>
+                <p>当前没有正在占用的工位</p>
             </div>
         `;
         return;
